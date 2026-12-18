@@ -189,6 +189,7 @@ export function SealAndSend({ to, onDone }: { to: string; onDone: () => void }) 
       animate={{ opacity: 1 }}
       role="status"
       aria-live="polite"
+      data-snow-pause
     >
       <Sparkles count={14} />
       <motion.div

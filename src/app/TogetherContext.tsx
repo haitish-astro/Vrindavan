@@ -35,6 +35,7 @@ const PLACES: [string, Place][] = [
   ['/games/pictionary', { doing: 'playing pictionary', emoji: '🎨', path: '/games/pictionary' }],
   ['/games/quiz', { doing: 'playing "How well do you know me?"', emoji: '💭', path: '/games/quiz' }],
   ['/games', { doing: 'in the games corner', emoji: '🎮', path: '/games' }],
+  ['/bucket', { doing: 'dreaming on our bucket list', emoji: '🌟', path: '/bucket' }],
   ['/story', { doing: 'reading our story', emoji: '📜', path: '/story' }],
   ['/settings', { doing: 'in Our Details', emoji: '🌿', path: '/settings' }],
   ['/world', { doing: 'wandering Our World', emoji: '🌸', path: '/world' }],
@@ -50,7 +51,7 @@ function sectionOf(path: string): Section | null {
   if (path.startsWith('/memories')) return 'memories'
   if (path.startsWith('/letters')) return 'letters'
   if (path.startsWith('/calendar')) return 'calendar'
-  if (path.startsWith('/world') || path.startsWith('/doodle')) return 'world'
+  if (path.startsWith('/world') || path.startsWith('/doodle') || path.startsWith('/bucket')) return 'world'
   return null
 }
 
@@ -68,7 +69,7 @@ interface Together {
   counts: UpdateCounts
 }
 
-const EMPTY: UpdateCounts = { memories: 0, letters: 0, calendar: 0, doodles: 0, chessTurn: false, games: 0 }
+const EMPTY: UpdateCounts = { memories: 0, letters: 0, calendar: 0, doodles: 0, bucket: 0, chessTurn: false, games: 0 }
 const TogetherContext = createContext<Together>({
   partnerOnline: false,
   partnerActive: false,
@@ -185,7 +186,7 @@ export function TogetherProvider({ children }: { children: ReactNode }) {
 }
 
 function clear(c: UpdateCounts, section: Section): UpdateCounts {
-  if (section === 'world') return { ...c, doodles: 0 }
+  if (section === 'world') return { ...c, doodles: 0, bucket: 0 }
   return { ...c, [section]: 0 }
 }
 

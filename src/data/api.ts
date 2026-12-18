@@ -4,6 +4,9 @@ import type {
   GameKind,
   Section,
   UpdateCounts,
+  BucketInput,
+  BucketItem,
+  BucketPatch,
   CalendarEvent,
   CalendarEventInput,
   ScheduleBlock,
@@ -203,6 +206,12 @@ export interface Api {
   /** Offer a draw, or accept the other person's offer. */
   chessDraw(gameId: string): Promise<'offered' | 'agreed'>
   subscribeChess(spaceId: string, onGame: (game: ChessGame) => void): () => void
+
+  // ── bucket list ──
+  listBucket(spaceId: string): Promise<BucketItem[]>
+  addBucket(spaceId: string, input: BucketInput): Promise<BucketItem>
+  updateBucket(id: string, patch: BucketPatch): Promise<BucketItem>
+  deleteBucket(id: string): Promise<void>
 
   // ── calendar ──
   listEvents(spaceId: string): Promise<CalendarEvent[]>

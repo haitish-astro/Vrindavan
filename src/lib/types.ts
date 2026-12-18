@@ -257,6 +257,8 @@ export interface UpdateCounts {
   letters: number
   calendar: number
   doodles: number
+  /** dreams the other person added to our bucket list */
+  bucket: number
   chessTurn: boolean
   /** games waiting on you (your turn, your fleet to place, your quiz to answer) */
   games: number
@@ -363,3 +365,29 @@ export interface PictGuessResult {
   points?: number
   drawer_points?: number
 }
+
+// ── bucket list ──
+export type BucketCategory = 'travel' | 'food' | 'adventure' | 'cosy' | 'learn' | 'someday'
+
+export interface BucketItem {
+  id: string
+  space_id: string
+  created_by: string
+  title: string
+  note: string | null
+  emoji: string | null
+  category: BucketCategory
+  target_date: string | null
+  starred: boolean
+  done_on: string | null
+  done_by: string | null
+  done_note: string | null
+  memory_id: string | null
+  created_at: string
+  updated_at?: string
+}
+
+export type BucketInput = Pick<BucketItem, 'title' | 'note' | 'emoji' | 'category' | 'target_date'>
+export type BucketPatch = Partial<
+  Pick<BucketItem, 'title' | 'note' | 'emoji' | 'category' | 'target_date' | 'starred' | 'done_on' | 'done_note' | 'memory_id'>
+>

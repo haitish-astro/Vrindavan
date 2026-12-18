@@ -21,6 +21,7 @@ import { TogetherCard } from '../components/Together'
 import { useAsync } from '../lib/hooks'
 import { messageForToday } from '../lib/dailyMessages'
 import { gitaCitation, gitaVerseFor } from '../lib/gita'
+import { categoryOf, dreamOfTheDay } from '../lib/bucket'
 import { dayOfYear, daysBetween, formatLong, timeAgo, todayISO } from '../lib/dates'
 import type { Letter, Memory } from '../lib/types'
 import { LotusDivider } from '../components/Decor'
@@ -53,6 +54,8 @@ export default function Home() {
   const letters = useAsync(() => api.listLetters(space.id), [api, space.id])
   const notes = useAsync(() => api.listQuickNotes(space.id, 40), [api, space.id])
   const events = useAsync(() => api.listEvents(space.id).catch(() => []), [api, space.id])
+  const bucket = useAsync(() => api.listBucket(space.id).catch(() => []), [api, space.id])
+  const dream = useMemo(() => dreamOfTheDay(bucket.data ?? [], dayOfYear()), [bucket.data])
   // Only something within the next 60 days is "coming up" on Home.
   const nextDate = useMemo(() => {
     const next = upcoming(events.data ?? [], 1)[0]
@@ -245,6 +248,22 @@ export default function Home() {
             <p className="mx-auto mt-4 line-clamp-3 max-w-md text-center text-ink-soft">{latest.description}</p>
           )}
         </section>
+      )}
+
+      {/* a dream from our bucket list */}
+      {dream && (
+        <Link to="/bucket" className="paper flex items-center gap-4 px-5 py-4 transition hover:-translate-y-0.5" aria-label={`Our bucket list: ${dream.title}`}>
+          <span className={`flex size-12 shrink-0 items-center justify-center rounded-2xl text-2xl ${categoryOf(dream.category).tint}`} aria-hidden>
+            {dream.emoji || categoryOf(dream.category).emoji}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="eyebrow block">{dream.starred ? 'Next up on our bucket list' : 'One day, together'}</span>
+            <span className="block font-serif text-xl leading-snug text-peacock-deep">{dream.title}</span>
+          </span>
+          <span className="text-sm font-semibold whitespace-nowrap text-peacock" aria-hidden>
+            See all →
+          </span>
+        </Link>
       )}
 
       {throwback && (

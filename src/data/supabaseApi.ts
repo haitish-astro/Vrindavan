@@ -5,6 +5,7 @@ import type {
   PictStroke,
   PictWord,
   MessageReaction,
+  BucketItem,
   CalendarEvent,
   ScheduleBlock,
   ChessGame,
@@ -856,6 +857,39 @@ export async function createSupabaseApi(url: string, anonKey: string): Promise<A
       }
     },
 
+    // ── bucket list ──
+    async listBucket(spaceId) {
+      const { data, error } = await sb
+        .from('bucket_items')
+        .select('*')
+        .eq('space_id', spaceId)
+        .order('created_at', { ascending: false })
+      check(error, 'We could not load our bucket list.')
+      return (data ?? []) as BucketItem[]
+    },
+
+    async addBucket(spaceId, input) {
+      const userId = await requireUserId()
+      const { data, error } = await sb
+        .from('bucket_items')
+        .insert({ ...input, space_id: spaceId, created_by: userId })
+        .select('*')
+        .single()
+      check(error, 'This dream could not be saved.')
+      return data as BucketItem
+    },
+
+    async updateBucket(id, patch) {
+      const { data, error } = await sb.from('bucket_items').update(patch).eq('id', id).select('*').single()
+      check(error, 'This dream could not be updated.')
+      return data as BucketItem
+    },
+
+    async deleteBucket(id) {
+      const { error } = await sb.from('bucket_items').delete().eq('id', id)
+      check(error, 'This dream could not be removed.')
+    },
+
     // ── calendar ──
     async listEvents(spaceId) {
       const { data, error } = await sb
@@ -1010,7 +1044,7 @@ export async function createSupabaseApi(url: string, anonKey: string): Promise<A
         .select('kind, status, turn_id, state, p1_id')
         .eq('space_id', spaceId)
         .in('status', ['setup', 'active'])
-      const [memories, letters, notes, calendar, doodles, chess, games] = await Promise.all([
+      const [memories, letters, notes, calendar, doodles, chess, games, bucket] = await Promise.all([
         count('memories', 'created_by', 'memories'),
         count('letters', 'author_id', 'letters', (q) => q.eq('status', 'sent'), 'sent_at'),
         count('quick_notes', 'author_id', 'letters'),
@@ -1018,6 +1052,7 @@ export async function createSupabaseApi(url: string, anonKey: string): Promise<A
         count('doodle_strokes', 'author_id', 'world'),
         sb.from('chess_games').select('white_id, black_id, moves, status').eq('space_id', spaceId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
         waiting,
+        count('bucket_items', 'created_by', 'world'),
       ])
       const game = chess.error ? null : (chess.data as { white_id: string; black_id: string; moves: string[]; status: string } | null)
       const chessTurn = Boolean(
@@ -1032,7 +1067,7 @@ export async function createSupabaseApi(url: string, anonKey: string): Promise<A
               (g.kind === 'sea_battle' && g.status === 'setup' && !g.state?.ready?.[myKey(g)]) ||
               (g.kind === 'quiz' && g.status === 'active' && !g.state?.submitted?.[myKey(g)]),
           ).length
-      return { memories, letters: letters + notes, calendar, doodles, chessTurn, games: waitingOnMe + (chessTurn ? 1 : 0) }
+      return { memories, letters: letters + notes, calendar, doodles, bucket, chessTurn, games: waitingOnMe + (chessTurn ? 1 : 0) }
     },
 
     // ── games corner ──

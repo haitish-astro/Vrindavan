@@ -29,11 +29,16 @@ export default function MemoryForm() {
   const isCall = editing ? existing.data?.kind === 'call' : params.get('kind') === 'call'
   const listPath = isCall ? '/memories?tab=calls' : '/memories'
 
-  const [title, setTitle] = useState('')
-  const [date, setDate] = useState(todayISO())
+  // "Add photos as a memory" from the bucket list arrives with the dream's name and day
+  const fromBucket = editing ? null : params.get('bucket')
+  const [title, setTitle] = useState(() => (fromBucket ? (params.get('title') ?? '').slice(0, 120) : ''))
+  const [date, setDate] = useState(() => {
+    const d = fromBucket ? params.get('date') : null
+    return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : todayISO()
+  })
   const [location, setLocation] = useState('')
   const [description, setDescription] = useState('')
-  const [emoji, setEmoji] = useState<string | null>(null)
+  const [emoji, setEmoji] = useState<string | null>(() => (fromBucket ? (params.get('emoji') || '').slice(0, 8) || null : null))
   const [minutes, setMinutes] = useState('')
   const [note, setNote] = useState('')
   const [favorite, setFavorite] = useState('')
@@ -88,6 +93,10 @@ export default function MemoryForm() {
         return
       }
       const memory = await api.createMemory(world.space.id, input, isCall ? 'call' : 'adventure')
+      if (fromBucket) {
+        // the memory is saved either way; the link is a nicety
+        await api.updateBucket(fromBucket, { memory_id: memory.id }).catch(() => undefined)
+      }
       let failed = 0
       let failReason: string | undefined
       if (photos.length > 0) {

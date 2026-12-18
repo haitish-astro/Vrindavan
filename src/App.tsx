@@ -26,6 +26,7 @@ import { TogetherProvider } from './app/TogetherContext'
 import { CursorGlow } from './components/CursorGlow'
 import Chess from './pages/Chess'
 import Calendar from './pages/Calendar'
+import Bucket from './pages/Bucket'
 import Games from './pages/Games'
 import GameRoom from './games/GameRoom'
 
@@ -58,6 +59,7 @@ export default function App() {
               <Route path="memories/:id/edit" element={<MemoryForm />} />
               <Route path="story" element={<Story />} />
               <Route path="world" element={<World />} />
+              <Route path="bucket" element={<Bucket />} />
               <Route path="settings" element={<Settings />} />
               <Route path="letters" element={<Letters />} />
               <Route path="letters/new" element={<LetterCompose />} />

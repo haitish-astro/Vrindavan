@@ -8,10 +8,13 @@ import {
   Palette,
   ScrollText,
   Settings as SettingsIcon,
+  Sparkles as Stars,
   StickyNote,
   type LucideIcon,
 } from 'lucide-react'
 import { nameOf, useApp, useWorld } from '../app/AppContext'
+import { useTogether } from '../app/TogetherContext'
+import { useAsync } from '../lib/hooks'
 import { Feather } from '../components/Decor'
 import { Button, ConfirmDialog, Page, PageHeader } from '../components/ui'
 
@@ -28,6 +31,11 @@ export default function World() {
   const world = useWorld()
   const [confirming, setConfirming] = useState(false)
   const partner = world.members.find((m) => m.id !== world.me.id)
+  const { api } = useApp()
+  const { counts } = useTogether()
+  const bucket = useAsync(() => api.listBucket(world.space.id).catch(() => []), [api, world.space.id])
+  const dreams = bucket.data ?? []
+  const cameTrue = dreams.filter((d) => d.done_on).length
 
   return (
     <Page>
@@ -47,6 +55,32 @@ export default function World() {
           </p>
         </div>
       </section>
+
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-3">
+        <Link
+          to="/bucket"
+          className="paper relative flex items-center gap-4 overflow-hidden px-5 py-5 transition hover:-translate-y-0.5"
+        >
+          <Stars className="pointer-events-none absolute -right-4 -bottom-6 size-28 text-gold opacity-[0.12]" aria-hidden />
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-gold-soft text-gold" aria-hidden>
+            <Stars className="size-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2 font-serif text-2xl text-peacock-deep">
+              Our Bucket List
+              {counts.bucket > 0 && (
+                <span className="rounded-full bg-rose-deep px-2 py-0.5 font-sans text-[0.65rem] font-bold text-white">{counts.bucket} new</span>
+              )}
+            </span>
+            <span className="block text-sm text-ink-soft">
+              {dreams.length === 0
+                ? 'Our future adventures — the places, tastes and firsts we dream of.'
+                : `${dreams.length} ${dreams.length === 1 ? 'dream' : 'dreams'} · ${cameTrue} came true ♡`}
+            </span>
+          </span>
+          <ChevronRight className="size-5 text-ink-soft" aria-hidden />
+        </Link>
+      </motion.div>
 
       <ul className="space-y-3">
         {PLACES.map(({ to, title, text, icon: Icon }, i) => (
@@ -70,9 +104,6 @@ export default function World() {
         ))}
       </ul>
 
-      <p className="mt-6 px-2 text-center text-sm text-ink-soft italic">
-        Still being prepared: our future adventures (bucket list).
-      </p>
 
       <div className="mt-8 flex flex-col items-center gap-2">
         <Button variant="soft" onClick={() => setConfirming(true)}>

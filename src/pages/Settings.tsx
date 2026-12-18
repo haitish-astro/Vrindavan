@@ -7,6 +7,7 @@ import { todayISO } from '../lib/dates'
 import { useAsync } from '../lib/hooks'
 import { motion } from 'motion/react'
 import { Button, Label, Page, PageHeader } from '../components/ui'
+import { isFestiveSeason, setFestiveMode, setSnowWanted, useFestive, type FestiveMode } from '../lib/festive'
 
 /** Personalisation: names, the day we met, the greetings. */
 export default function Settings() {
@@ -124,6 +125,7 @@ export default function Settings() {
       <PasswordCard />
 
       <StorageCard />
+      <FestiveCard />
     </Page>
   )
 }
@@ -300,6 +302,54 @@ function StorageCard() {
           </p>
         </>
       )}
+    </section>
+  )
+}
+
+/** Winter touches — kept on this device, so each of us chooses for ourselves. */
+function FestiveCard() {
+  const festive = useFestive()
+  const options: { id: FestiveMode; label: string; hint: string }[] = [
+    { id: 'auto', label: 'In season', hint: '1 Dec – 6 Jan' },
+    { id: 'on', label: 'Always', hint: 'all year' },
+    { id: 'off', label: 'Off', hint: 'no winter touches' },
+  ]
+  return (
+    <section className="paper mt-6 space-y-4 p-5 sm:p-7" aria-label="Winter touches">
+      <div>
+        <h2 className="text-2xl text-peacock-deep">Winter touches ❄</h2>
+        <p className="text-sm text-ink-soft">
+          Fairy lights, a sprig of holly and soft snow that settles on the cards. Just for you, on this device.
+          {isFestiveSeason() && festive.mode === 'auto' ? ' It is the season, so they are on right now.' : ''}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="When to show them">
+        {options.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={festive.mode === o.id}
+            onClick={() => setFestiveMode(o.id)}
+            className={`rounded-2xl border px-4 py-2 text-left transition ${
+              festive.mode === o.id ? 'border-peacock bg-peacock-soft text-peacock-deep' : 'border-gold/25 text-ink-soft hover:text-peacock-deep'
+            }`}
+          >
+            <span className="block text-sm font-semibold">{o.label}</span>
+            <span className="block text-xs">{o.hint}</span>
+          </button>
+        ))}
+      </div>
+      <label className={`flex items-center gap-3 text-sm font-semibold ${festive.on ? 'text-ink' : 'text-ink-soft/60'}`}>
+        <input
+          type="checkbox"
+          className="size-5 accent-peacock"
+          checked={festive.snowSetting}
+          disabled={!festive.on}
+          onChange={(e) => setSnowWanted(e.target.checked)}
+        />
+        Falling snow
+      </label>
     </section>
   )
 }

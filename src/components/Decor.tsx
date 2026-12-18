@@ -164,3 +164,75 @@ export function Sparkles({ count = 16 }: { count?: number }) {
     </div>
   )
 }
+
+// ── winter touches (only in the festive season) ──
+
+const BULB_COLORS = ['#e8c46a', '#e58fa0', '#3aa3ad', '#9cc08a', '#b7a6dc']
+
+/** A string of fairy lights draped along the top of the page, in our own colours. */
+export function FairyLights({ swags = 8 }: { swags?: number }) {
+  const sag = 12
+  const bulbs = useMemo(
+    () =>
+      Array.from({ length: swags * 2 }, (_, i) => {
+        const swag = Math.floor(i / 2)
+        const t = i % 2 === 0 ? 0.3 : 0.7
+        // a point on the quadratic swag: y = 2·t·(1−t)·(2·sag)
+        const y = 2 + 4 * t * (1 - t) * sag
+        const slope = (1 - 2 * t) * 4 * sag // dy/dt, for a gentle hang angle
+        return {
+          left: ((swag + t) / swags) * 100,
+          top: y,
+          tilt: -Math.atan2(slope, 100 / swags) * (180 / Math.PI) * 0.35,
+          color: BULB_COLORS[i % BULB_COLORS.length]!,
+          delay: -scatter(i + 201) * 4,
+          duration: 2.2 + scatter(i + 211) * 2.6,
+        }
+      }),
+    [swags],
+  )
+  const path = Array.from({ length: swags }, (_, k) => {
+    const x0 = (k / swags) * 1000
+    const x1 = ((k + 1) / swags) * 1000
+    return `${k === 0 ? `M${x0},2 ` : ''}Q${(x0 + x1) / 2},${2 + 2 * sag} ${x1},2`
+  }).join(' ')
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-9 overflow-hidden" aria-hidden>
+      <svg className="absolute inset-x-0 top-0 h-9 w-full" viewBox="0 0 1000 36" preserveAspectRatio="none">
+        <path d={path} fill="none" stroke="#6f8463" strokeOpacity="0.55" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {bulbs.map((b, i) => (
+        <span
+          key={i}
+          className="fairy-bulb"
+          style={
+            {
+              left: `${b.left}%`,
+              top: b.top,
+              transform: `translateX(-50%) rotate(${b.tilt}deg)`,
+              '--bulb': b.color,
+              animationDelay: `${b.delay}s`,
+              animationDuration: `${b.duration}s`,
+            } as CSSProperties
+          }
+        />
+      ))}
+    </div>
+  )
+}
+
+/** A tiny sprig of holly. */
+export function Holly({ className = '' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 32 22" aria-hidden>
+      <path d="M15 12 C11 4 5 3 1 6 C4 7 3 10 6 10 C5 12 7 14 9 13 C9 15 12 15 15 12 Z" fill="#4f7a5a" />
+      <path d="M17 12 C21 4 27 3 31 6 C28 7 29 10 26 10 C27 12 25 14 23 13 C23 15 20 15 17 12 Z" fill="#5e8a66" />
+      <path d="M15.5 12 L8 7 M16.5 12 L24 7" stroke="#3b5e44" strokeWidth="0.6" fill="none" />
+      <circle cx="14" cy="14.5" r="2.6" fill="#b8394f" />
+      <circle cx="18.5" cy="14" r="2.6" fill="#c9465c" />
+      <circle cx="16.2" cy="17.8" r="2.6" fill="#a83246" />
+      <circle cx="13.3" cy="13.7" r="0.7" fill="#fff" fillOpacity="0.7" />
+      <circle cx="17.8" cy="13.2" r="0.7" fill="#fff" fillOpacity="0.7" />
+    </svg>
+  )
+}

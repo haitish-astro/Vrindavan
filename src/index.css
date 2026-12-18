@@ -292,3 +292,42 @@
     animation: none;
   }
 }
+
+/* ── Winter touches (festive season only) ─────────────────────────────────── */
+@keyframes bulb-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    box-shadow: 0 0 2px 0 var(--bulb);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 8px 2px var(--bulb);
+  }
+}
+.fairy-bulb {
+  position: absolute;
+  width: 6px;
+  height: 9px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: var(--bulb);
+  transform-origin: 50% 0;
+  animation: bulb-glow ease-in-out infinite;
+}
+.fairy-bulb::before {
+  /* the little cap */
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 1px;
+  width: 4px;
+  height: 3px;
+  border-radius: 1px;
+  background: #8a7a55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fairy-bulb {
+    animation: none;
+    opacity: 0.9;
+  }
+}

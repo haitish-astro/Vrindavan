@@ -6,6 +6,9 @@ import { Feather, LotusDivider, Petals, Sparkles } from '../components/Decor'
 import { messageForToday } from '../lib/dailyMessages'
 import { gitaCitation, gitaVerseFor } from '../lib/gita'
 import { markWelcomed, savedGreeting } from '../lib/local'
+import { festiveGreeting, useFestive } from '../lib/festive'
+import { Snowfall } from '../components/Snow'
+import { FairyLights, Holly } from '../components/Decor'
 
 /** The magical front door. Shows nothing private — only today's thought, the Gita verse and a greeting. */
 export default function Welcome() {
@@ -15,6 +18,7 @@ export default function Welcome() {
   const thought = useMemo(() => messageForToday(), [])
   const { verse } = useMemo(() => gitaVerseFor(), [])
   const saved = useMemo(() => savedGreeting(), [])
+  const festive = useFestive()
 
   const greeting = saved.greeting ?? 'This little world was made for you.'
   const hello = saved.name ? `Radhe Radhe, ${saved.name}` : 'Radhe Radhe'
@@ -37,7 +41,9 @@ export default function Welcome() {
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 py-8 text-center sm:py-12">
       <Sparkles />
-      <Petals />
+      <Petals count={festive.on ? 6 : 14} />
+      {festive.on && <FairyLights swags={6} />}
+      {festive.snow && <Snowfall />}
 
       {user && (
         <Link
@@ -55,8 +61,17 @@ export default function Welcome() {
           animate={{ opacity: 1, scale: 1, rotate: 0, y: 0 }}
           transition={{ duration: 1.6, ease: [0.22, 1, 0.36, 1] }}
         >
-          <Feather className="feather-sway h-32 drop-shadow-sm sm:h-60" title="A peacock feather" />
+          <span className="relative block">
+            <Feather className="feather-sway h-32 drop-shadow-sm sm:h-60" title="A peacock feather" />
+            {festive.on && <Holly className="absolute bottom-0 -left-5 w-10 sm:-left-7 sm:w-14" />}
+          </span>
         </motion.div>
+
+        {festive.on && (
+          <motion.p {...appear(1.0)} className="hand mt-3 text-[1.25rem] text-peacock-deep">
+            {festiveGreeting()}
+          </motion.p>
+        )}
 
         <motion.p {...appear(1.3)} className="eyebrow mt-4 sm:mt-6">
           Today&rsquo;s thought
@@ -71,6 +86,7 @@ export default function Welcome() {
         {/* the Gita verse for these three days (the same one shown on Home) */}
         <motion.figure
           {...appear(2.1)}
+          data-snowcap
           className="mt-5 w-full rounded-2xl border border-gold/25 bg-paper/70 px-5 py-4 shadow-soft backdrop-blur-sm"
           aria-label="A verse from the Bhagavad Gita"
         >
@@ -94,6 +110,7 @@ export default function Welcome() {
 
         <motion.button
           {...appear(3.7)}
+          data-snowcap
           type="button"
           onClick={enter}
           whileHover={still ? undefined : { scale: 1.03 }}

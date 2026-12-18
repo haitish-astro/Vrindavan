@@ -6,7 +6,9 @@ import { useApp } from '../app/AppContext'
 import { useChatStatus } from '../app/ChatContext'
 import { useTogether } from '../app/TogetherContext'
 import { PartnerAvatar } from './Together'
-import { Feather, Petals, Sparkles } from './Decor'
+import { FairyLights, Feather, Holly, Petals, Sparkles } from './Decor'
+import { Snowfall } from './Snow'
+import { useFestive } from '../lib/festive'
 
 const DESTINATIONS: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: '/', label: 'Home', icon: House, end: true },
@@ -53,16 +55,21 @@ export function Layout({ children }: { children: ReactNode }) {
     if (to === '/letters') return <Badge count={counts.letters} inline={inline} />
     if (to === '/calendar') return <Badge count={counts.calendar} inline={inline} />
     if (to === '/games') return <Badge count={counts.games} inline={inline} />
-    if (to === '/world' && counts.doodles > 0) return <Badge count={0} dot inline={inline} />
+    if (to === '/world' && counts.doodles + counts.bucket > 0) return <Badge count={0} dot inline={inline} />
     return null
   }
   const { pathname } = useLocation()
   const inChat = pathname === '/chat'
+  const festive = useFestive()
+  // busy screens (chat, drawing, games) get a lighter snowfall
+  const busyScreen = inChat || pathname.startsWith('/doodle') || pathname.startsWith('/games/') || pathname.startsWith('/chess')
 
   return (
     <div className={inChat ? 'relative flex h-dvh flex-col overflow-hidden' : 'relative min-h-dvh'}>
       <Sparkles count={8} />
-      <Petals count={inChat ? 0 : 6} />
+      <Petals count={inChat ? 0 : festive.on ? 3 : 6} />
+      {festive.on && <FairyLights />}
+      {festive.snow && <Snowfall key={busyScreen ? 'light' : 'full'} density={busyScreen ? 0.45 : 1} caps={!inChat} />}
 
       <a
         href="#main"
@@ -78,9 +85,12 @@ export function Layout({ children }: { children: ReactNode }) {
       )}
 
       {/* above the page (z-30) so the avatar menu is never hidden behind content */}
-      <header className="relative z-30 mx-auto flex w-full max-w-3xl shrink-0 items-center justify-between px-5 pt-5 pb-2">
+      <header data-site-header className="relative z-30 mx-auto flex w-full max-w-3xl shrink-0 items-center justify-between px-5 pt-5 pb-2">
         <Link to="/" className="flex items-center gap-2 text-peacock-deep" aria-label="Our Little Vrindavan — home">
-          <Feather className="h-9 w-4" />
+          <span className="relative">
+            <Feather className="h-9 w-4" />
+            {festive.on && <Holly className="absolute -bottom-0.5 -left-2.5 w-5" />}
+          </span>
           <span className="font-serif text-xl italic sm:hidden md:inline">Our Little Vrindavan</span>
         </Link>
         {/* wider screens: navigation sits in the header */}

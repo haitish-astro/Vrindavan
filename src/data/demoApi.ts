@@ -13,6 +13,7 @@ import type {
   PictStrokeHandlers,
   PictWord,
   MessageReaction,
+  BucketItem,
   CalendarEvent,
   ScheduleBlock,
   ChessGame,
@@ -84,6 +85,7 @@ export function createDemoApi(): Api {
   const reads: ChatRead[] = []
   let strokes: DoodleStroke[] = []
   let events: CalendarEvent[] = []
+  let bucket: BucketItem[] = []
   // A sample week for "them", in another time zone, so the converted view can be seen in preview.
   let blocks: ScheduleBlock[] = [
     ...[1, 2, 3, 4, 5].map((weekday) => ({
@@ -147,6 +149,8 @@ export function createDemoApi(): Api {
     | { kind: 'unpstroke'; id: string }
     | { kind: 'pword'; data: PictWord }
     | { kind: 'unpword'; id: string }
+    | { kind: 'bucket'; data: BucketItem }
+    | { kind: 'unbucket'; id: string }
     | { kind: 'unreaction'; id: string; messageId: string }
   const bus = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('vrindavan-preview') : null
   let otherWindowSeen = 0
@@ -291,6 +295,10 @@ export function createDemoApi(): Api {
       if (!pictWords.some((x) => x.id === m.data.id)) pictWords.push(m.data)
     } else if (m.kind === 'unpword') {
       pictWords = pictWords.filter((x) => x.id !== m.id)
+    } else if (m.kind === 'bucket') {
+      bucket = [...bucket.filter((x) => x.id !== m.data.id), m.data]
+    } else if (m.kind === 'unbucket') {
+      bucket = bucket.filter((x) => x.id !== m.id)
     } else if (m.kind === 'reaction') {
       const target = messages.find((x) => x.id === m.data.message_id)
       if (target) target.reactions = [...(target.reactions ?? []).filter((r) => r.user_id !== m.data.user_id), m.data]
@@ -679,6 +687,51 @@ export function createDemoApi(): Api {
       return () => doodleSubs.delete(handlers)
     },
 
+    // ── bucket list ──
+    async listBucket() {
+      await wait()
+      return [...bucket].sort((a, b) => b.created_at.localeCompare(a.created_at))
+    },
+    async addBucket(spaceId, input) {
+      await wait()
+      if (!input.title.trim()) throw new FriendlyError('Give this dream a name.')
+      const item: BucketItem = {
+        ...input,
+        id: crypto.randomUUID(),
+        space_id: spaceId,
+        created_by: me.id,
+        starred: false,
+        done_on: null,
+        done_by: null,
+        done_note: null,
+        memory_id: null,
+        created_at: now(),
+      }
+      bucket.push(item)
+      post({ kind: 'bucket', data: item })
+      return item
+    },
+    async updateBucket(id, patch) {
+      await wait()
+      const old = bucket.find((b) => b.id === id)
+      if (!old) throw new FriendlyError('This dream could not be updated.')
+      if (patch.memory_id && !memories.some((m) => m.id === patch.memory_id)) {
+        throw new FriendlyError('This dream could not be updated.')
+      }
+      const next: BucketItem = { ...old, ...patch, updated_at: now() }
+      next.done_by = next.done_on ? (old.done_on ? old.done_by : me.id) : null
+      bucket = bucket.map((b) => (b.id === id ? next : b))
+      post({ kind: 'bucket', data: next })
+      return next
+    },
+    async deleteBucket(id) {
+      await wait()
+      const old = bucket.find((b) => b.id === id)
+      if (old && old.created_by !== me.id) throw new FriendlyError('This dream could not be removed.')
+      bucket = bucket.filter((b) => b.id !== id)
+      post({ kind: 'unbucket', id })
+    },
+
     // ── calendar ──
     async listEvents() {
       await wait()
@@ -797,6 +850,7 @@ export function createDemoApi(): Api {
           newer(quickNotes.filter((n) => n.author_id !== me.id), 'letters'),
         calendar: newer(events.filter((e) => e.created_by !== me.id), 'calendar'),
         doodles: newer(strokes.filter((s) => s.author_id !== me.id), 'world'),
+        bucket: newer(bucket.filter((b) => b.created_by !== me.id), 'world'),
         chessTurn: Boolean(
           chessGame && chessGame.status === 'active' && (chessGame.moves.length % 2 === 0 ? chessGame.white_id : chessGame.black_id) === me.id,
         ),
